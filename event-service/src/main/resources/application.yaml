@@ -1,0 +1,54 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: event-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:${user.dir}/.biletio/keys/public.pem}
+          audiences: biletio-api
+          authorities-claim-name: role
+          authority-prefix: ROLE_
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5434/biletio_event}
+    username: ${DATABASE_USER:event_service}
+    password: ${DATABASE_PASSWORD:biletio_dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/event.sql
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      group-id: event-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+        max.block.ms: 5000
+
+biletio:
+  notification:
+    service-token: ${NOTIFICATION_SERVICE_TOKEN:}
+  security:
+    jwt:
+      issuer: biletio-identity
+
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId:-unknown} userId=%X{userId:-unknown} ticketId=%X{ticketId:-unknown}]"
