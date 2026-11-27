@@ -1,0 +1,49 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:${user.dir}/.biletio/keys/public.pem}
+          audiences: biletio-api
+          authorities-claim-name: role
+          authority-prefix: ROLE_
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: identity-service
+              uri: ${biletio.identity.url}
+              predicates:
+                - Path=/api/v1/auth/login,/api/v1/auth/logout,/api/v1/auth/register
+                - Method=POST
+            - id: user-administration
+              uri: ${biletio.identity.url}
+              predicates:
+                - Path=/api/v1/users/get,/api/v1/users/search
+                - Method=POST
+            - id: event-service
+              uri: ${EVENT_SERVICE_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/{version:v[0-9]+}/events/**
+            - id: ticket-service
+              uri: ${TICKET_SERVICE_URL:http://127.0.0.1:8083}
+              predicates:
+                - Path=/api/{version:v[0-9]+}/tickets/**
+
+biletio:
+  identity:
+    url: ${IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
+  security:
+    jwt:
+      issuer: biletio-identity
+
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId:-unknown} userId=%X{userId:-unknown} ticketId=%X{ticketId:-unknown}]"
