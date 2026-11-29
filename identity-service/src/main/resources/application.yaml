@@ -1,0 +1,39 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: identity-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${biletio.security.jwt.public-key}
+          audiences: ${biletio.security.jwt.audience}
+          authorities-claim-name: role
+          authority-prefix: ROLE_
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5433/biletio_identity}
+    username: ${DATABASE_USER:identity_service}
+    password: ${DATABASE_PASSWORD:biletio_dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/identity.sql
+
+biletio:
+  notification:
+    service-token: ${NOTIFICATION_SERVICE_TOKEN:}
+  security:
+    jwt:
+      public-key: ${JWT_PUBLIC_KEY_LOCATION:file:${user.dir}/.biletio/keys/public.pem}
+      private-key: ${JWT_PRIVATE_KEY_LOCATION:file:${user.dir}/.biletio/keys/private.pem}
+      issuer: biletio-identity
+      audience: biletio-api
+
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId:-unknown} userId=%X{userId:-unknown} ticketId=%X{ticketId:-unknown}]"
