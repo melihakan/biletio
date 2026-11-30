@@ -17,7 +17,6 @@ export const openSession = (accessToken: string, expiresIn: number, email: strin
   if (!claims.sub || (claims.role !== 'ADMIN' && claims.role !== 'STUDENT')) {
     throw new Error('Giriş yanıtı geçersiz.')
   }
-  // Claims select the UI menu; every API request is independently authorised by the backend.
   session = Object.assign(new LoginSession(), { accessToken, expiresAt: Date.now() + expiresIn * 1000,
     userId: claims.sub, role: claims.role, email })
   notice = ''

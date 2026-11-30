@@ -1,6 +1,7 @@
 package com.melih.biletio.ticket.messaging;
 
 import java.util.UUID;
+import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.melih.biletio.ticket.entity.TicketState;
@@ -21,6 +22,7 @@ public final class TicketPurchaseMessages {
     public enum CommandType {
         RESERVE_CAPACITY,
         CHARGE_PAYMENT,
+        CANCEL_PAYMENT,
         RELEASE_CAPACITY
     }
 
@@ -50,7 +52,8 @@ public final class TicketPurchaseMessages {
             long eventId,
             String buyerId,
             Long amountMinor,
-            String currency) {
+            String currency,
+            Instant expiresAt) {
     }
 
     public record PurchaseResult(UUID commandId, ResultType type, long ticketId, Long amountMinor, String currency) {

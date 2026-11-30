@@ -45,7 +45,7 @@ public class TicketOutbox {
     public void enqueue(Command command) {
         String topic = switch (command.type()) {
             case RESERVE_CAPACITY, RELEASE_CAPACITY -> TicketPurchaseMessages.CAPACITY_COMMANDS;
-            case CHARGE_PAYMENT -> TicketPurchaseMessages.PAYMENT_COMMANDS;
+            case CHARGE_PAYMENT, CANCEL_PAYMENT -> TicketPurchaseMessages.PAYMENT_COMMANDS;
         };
         jdbcClient.sql("""
                 INSERT INTO ticket_outbox (ticket_id, topic, payload, correlation_id, user_id)

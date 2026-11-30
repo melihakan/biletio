@@ -142,7 +142,6 @@ class CapacityCommandListener {
                         .update();
             }
         } else if (event != null) {
-            // A release arriving first prevents a delayed reserve from allocating capacity.
             insertReservation(command, event, true);
         }
         return new PurchaseResult(command.commandId(), "CAPACITY_RELEASED", command.ticketId(), null, null);

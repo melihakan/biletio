@@ -71,6 +71,7 @@ const EventFormComponent = (props: EventFormComponentProps) => {
                                    ? Promise.resolve() : Promise.reject(new Error('Gelecekte bir tarih ve saat seç.'))
                            },
                        ]}><DatePicker showTime={{format: 'HH:mm'}} format="DD.MM.YYYY HH:mm"
+                                      needConfirm={false} showNow={false}
                                       className="full-width-control"
                                       disabledDate={value => value.isBefore(dayjs().startOf('day'))}/></Form.Item>
             <Row gutter={16}><Col xs={24} sm={12}><Form.Item name="capacity" label="Toplam kontenjan" rules={[{

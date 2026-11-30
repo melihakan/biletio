@@ -1,6 +1,7 @@
 package com.melih.biletio.payment.service;
 
 import java.util.Optional;
+import com.melih.biletio.payment.checkout.CheckoutService;
 
 import com.melih.biletio.observability.LogContext;
 import com.melih.biletio.payment.messaging.PaymentMessages.Command;
@@ -23,13 +24,19 @@ class PaymentServiceImpl implements PaymentService {
     private final PaymentOutbox paymentOutbox;
     private final TransactionTemplate transactionTemplate;
     private final SimulationOutcome simulationOutcome;
+    private final CheckoutService checkoutService;
+    private final String provider;
 
     PaymentServiceImpl(
             PaymentRepository paymentRepository,
             PaymentOutbox paymentOutbox,
             TransactionTemplate transactionTemplate,
             @Value("${biletio.payment.simulation-outcome}") SimulationOutcome simulationOutcome,
+            @Value("${biletio.payment.provider}") String provider,
+            CheckoutService checkoutService,
             LogContext logContext) {
+        this.checkoutService = checkoutService;
+        this.provider = provider;
         this.logContext = logContext;
         this.paymentRepository = paymentRepository;
         this.paymentOutbox = paymentOutbox;
@@ -47,6 +54,17 @@ class PaymentServiceImpl implements PaymentService {
         logContext.user(command.buyerId());
         logContext.ticket(Long.toString(command.ticketId()));
         try {
+            if ("CANCEL_PAYMENT".equals(command.type())) {
+                checkoutService.cancel(command);
+                return new ProcessAnswer(Status.SUCCESS);
+            }
+            if ("IYZICO".equals(provider)) {
+                checkoutService.register(command);
+                return new ProcessAnswer(Status.SUCCESS);
+            }
+            if (!"SIMULATION".equals(provider)) {
+                throw new IllegalStateException("Unsupported payment provider.");
+            }
             return transactionTemplate.execute(transaction -> {
                 boolean claimed = paymentRepository.claimCommand(command);
                 Optional<String> resultType;

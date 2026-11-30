@@ -119,6 +119,7 @@ class TicketServiceImpl implements TicketService {
                 ticket.getCurrency(),
                 ticket.getFailureReason(),
                 ticket.getCreatedAt(),
-                ticket.getUpdatedAt());
+                ticket.getUpdatedAt(),
+                ticket.getExpiresAt());
     }
 }

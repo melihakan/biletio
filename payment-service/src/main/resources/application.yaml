@@ -5,6 +5,14 @@ server:
 spring:
   application:
     name: payment-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${JWT_PUBLIC_KEY_LOCATION:file:${user.dir}/.biletio/keys/public.pem}
+          audiences: biletio-api
+          authorities-claim-name: role
+          authority-prefix: ROLE_
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5436/biletio_payment}
     username: ${DATABASE_USER:payment_service}
@@ -31,7 +39,16 @@ spring:
         max.block.ms: 5000
 
 biletio:
+  security:
+    jwt:
+      issuer: biletio-identity
   payment:
+    provider: ${PAYMENT_PROVIDER:IYZICO}
+    iyzico:
+      base-url: ${IYZICO_BASE_URL:https://sandbox-api.iyzipay.com}
+      api-key: ${IYZICO_API_KEY:sandbox-ummCKlyj5OnB6NDq8L1VMGjPzq6yWjnz}
+      secret-key: ${IYZICO_SECRET_KEY:sandbox-qyzWRgg3uL3ME1hmigCIQmHYClaCWI3v}
+      callback-url: ${IYZICO_CALLBACK_URL:http://localhost:8080/api/v1/payments/callback}
     simulation-outcome: ${PAYMENT_SIMULATION_OUTCOME:SUCCEEDED}
 
 logging:

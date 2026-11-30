@@ -1,6 +1,7 @@
 package com.melih.biletio.ticket.repository;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import com.melih.biletio.ticket.entity.Ticket;
@@ -27,6 +28,13 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("eventId") long eventId,
             @Param("requestKey") UUID requestKey,
             @Param("commandId") UUID commandId);
+
+    @Query(value = """
+            SELECT id FROM ticket
+            WHERE state IN ('PENDING_RESERVATION', 'PENDING_PAYMENT') AND expires_at <= CURRENT_TIMESTAMP
+            ORDER BY expires_at LIMIT 100
+            """, nativeQuery = true)
+    List<Long> findExpiredTicketIds();
 
     @Query("select t from Ticket t where t.buyerId = :buyerId and t.requestKey = :requestKey")
     Optional<Ticket> findRequestedTicket(@Param("buyerId") String buyerId, @Param("requestKey") UUID requestKey);

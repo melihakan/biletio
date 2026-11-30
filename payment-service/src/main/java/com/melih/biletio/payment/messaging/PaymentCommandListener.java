@@ -37,7 +37,6 @@ class PaymentCommandListener {
 
         ProcessAnswer answer = paymentService.process(new ProcessRequest(command));
         if (answer == null || answer.status() == Status.FAILURE) {
-            // Infrastructure failures are retried without reporting a payment rejection.
             throw new IllegalStateException("Payment command could not be persisted.");
         }
         if (answer.status() == Status.INVALID_REQUEST) {

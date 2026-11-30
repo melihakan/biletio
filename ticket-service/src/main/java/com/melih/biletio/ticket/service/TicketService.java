@@ -71,7 +71,8 @@ public interface TicketService {
             String currency,
             TicketFailureReason failureReason,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            Instant expiresAt) {
     }
 
     enum Status {

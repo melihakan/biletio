@@ -53,6 +53,25 @@ public class Ticket {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "release_reason", length = 24)
+    private TicketFailureReason releaseReason;
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public TicketFailureReason getReleaseReason() {
+        return releaseReason == null ? TicketFailureReason.PAYMENT_FAILED : releaseReason;
+    }
+
+    public boolean hasExpired() {
+        return expiresAt != null && !Instant.now().isBefore(expiresAt);
+    }
+
     protected Ticket() {
     }
 
@@ -96,13 +115,15 @@ public class Ticket {
         return updatedAt;
     }
 
-    public void awaitPayment(UUID commandId, long amount, String currency) {
+    public void awaitPayment(UUID commandId, long amount, String currency, Instant expiresAt) {
+        this.expiresAt = expiresAt;
         this.amountMinor = amount;
         this.currency = currency;
         transitionTo(TicketState.PENDING_PAYMENT, commandId, null);
     }
 
-    public void awaitCapacityRelease(UUID commandId) {
+    public void awaitCapacityRelease(UUID commandId, TicketFailureReason reason) {
+        this.releaseReason = reason;
         transitionTo(TicketState.RELEASING_CAPACITY, commandId, null);
     }
 

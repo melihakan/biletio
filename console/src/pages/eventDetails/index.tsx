@@ -26,7 +26,6 @@ const storePendingKey = (storageKey: string, value: string | null) => {
         if (value) sessionStorage.setItem(storageKey, value)
         else sessionStorage.removeItem(storageKey)
     } catch {
-        // A blocked browser store still permits a retry with the in-memory request key.
     }
 }
 
@@ -55,7 +54,6 @@ const Index = (props: IndexProps) => {
         setPurchasing(true)
         setPurchaseError('')
         try {
-            // Keep the same purchase intent on a lost response, including a page refresh.
             if (!requestKey.current) {
                 requestKey.current = crypto.randomUUID()
                 storePendingKey(storageKey, requestKey.current)
@@ -92,7 +90,7 @@ const Index = (props: IndexProps) => {
             <Statistic title="Bilet fiyatı" value={event.amountMinor}
                        formatter={() => event.amountMinor === 0 ? 'Ücretsiz' : money(event.amountMinor, event.currency)}/>
             <Typography.Paragraph type="secondary" className="purchase-description">Bir talep ile bir kişilik bilet
-                alınır. Biletin, kontenjan ve ödeme işlemi tamamlandığında onaylanır.</Typography.Paragraph>
+                ayrılır. Ücretli biletlerde ödemen için 5 dakikan vardır. Ödeme tamamlanınca biletin onaylanır.</Typography.Paragraph>
             {purchaseError && <Alert className="page-alert" type="error" showIcon title={purchaseError}/>}
             <Button type="primary" block icon={<ShoppingOutlined/>} loading={purchasing} onClick={handlePurchase}
                     disabled={closed && !requestKey.current}>

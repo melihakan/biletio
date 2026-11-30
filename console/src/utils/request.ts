@@ -41,6 +41,7 @@ const post = async <TAnswer>(path: string, params: unknown, options: Partial<Req
             403: 'Bu işlem için yetkin bulunmuyor.',
             404: 'İstenen kayıt bulunamadı.',
             409: 'İşlem mevcut kayıtla çakışıyor. Bilgileri kontrol edip tekrar dene.',
+            503: 'Ödeme servisine şu anda ulaşılamıyor. Rezervasyon süren dolmadan tekrar deneyebilirsin.',
         }
         throw new RequestError(messages[response.status] ?? 'İşlem tamamlanamadı. Lütfen tekrar dene.', response.status)
     }

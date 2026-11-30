@@ -153,7 +153,6 @@ class AuthServiceImpl implements AuthService {
     }
 
     private String tokenHash(String accessToken) throws NoSuchAlgorithmException {
-        // Hash the signed input so alternate encodings of the same signature share one entry.
         String signingInput = accessToken.substring(0, accessToken.lastIndexOf('.'));
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(signingInput.getBytes(StandardCharsets.US_ASCII));
         return HexFormat.of().formatHex(digest);
