@@ -31,6 +31,7 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/openapi/*.yaml").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/callback").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout").hasAnyRole(STUDENT, ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()

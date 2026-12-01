@@ -52,3 +52,25 @@ biletio:
 logging:
   pattern:
     level: "%5p [correlationId=%X{correlationId:-unknown} userId=%X{userId:-unknown} ticketId=%X{ticketId:-unknown}]"
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    validator-url: ""
+    persist-authorization: false
+    urls:
+      - name: Identity
+        url: /openapi/identity.yaml
+      - name: Users
+        url: /openapi/users.yaml
+      - name: Events
+        url: /openapi/event.yaml
+      - name: Tickets
+        url: /openapi/ticket.yaml
+      - name: Payments
+        url: /openapi/payment.yaml
+      - name: Internal notifications
+        url: /openapi/notification.yaml
+      - name: Mail Lambda
+        url: /openapi/mail.yaml
