@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<included>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <springProperty scope="context" name="serviceName" source="spring.application.name" defaultValue="biletio"/>
+    <springProperty scope="context" name="lokiUrl" source="loki.url" defaultValue="http://127.0.0.1:3100/loki/api/v1/push"/>
+    <springProperty scope="context" name="lokiEnvironment" source="loki.environment" defaultValue="local"/>
+
+    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+        <labels>
+            service_name = ${serviceName}
+            environment = ${lokiEnvironment}
+        </labels>
+        <structuredMetadata>
+            level = %level
+            logger = %logger
+            correlationId = %X{correlationId:-unknown}
+            userId = %X{userId:-unknown}
+            ticketId = %X{ticketId:-unknown}
+        </structuredMetadata>
+        <message>
+            <pattern>%-5level [%thread] %logger{40} - %msg%n%ex</pattern>
+        </message>
+        <http>
+            <url>${lokiUrl}</url>
+            <connectionTimeoutMs>1000</connectionTimeoutMs>
+            <requestTimeoutMs>2000</requestTimeoutMs>
+            <maxRetries>2</maxRetries>
+        </http>
+        <batch>
+            <maxItems>100</maxItems>
+            <timeoutMs>1000</timeoutMs>
+            <sendQueueMaxBytes>4194304</sendQueueMaxBytes>
+        </batch>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="LOKI"/>
+    </root>
+</included>
