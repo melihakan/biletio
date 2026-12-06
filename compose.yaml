@@ -6,6 +6,20 @@ x-postgres: &postgres
     timeout: 3s
     retries: 10
 
+x-backend: &backend
+  restart: unless-stopped
+
+x-backend-environment: &backend-environment
+  SERVER_ADDRESS: 0.0.0.0
+  SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application.yaml
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  LOKI_URL: http://loki:3100/loki/api/v1/push
+  JWT_PUBLIC_KEY_LOCATION: file:/keys/public.pem
+
+x-backend-build: &backend-build
+  context: .
+  dockerfile: Dockerfile
+
 services:
   identity-db:
     <<: *postgres
@@ -103,6 +117,161 @@ services:
     depends_on:
       - loki
 
+  jwt-init:
+    build:
+      <<: *backend-build
+      target: jwt-init
+    healthcheck:
+      disable: true
+    volumes:
+      - ./.biletio/keys:/keys
+
+  identity-service:
+    <<: *backend
+    build:
+      <<: *backend-build
+      target: identity-service
+    environment:
+      <<: *backend-environment
+      SERVER_PORT: 8081
+      DATABASE_URL: jdbc:postgresql://identity-db:5432/biletio_identity
+      DATABASE_USER: identity_service
+      DATABASE_PASSWORD: ${IDENTITY_DB_PASSWORD:-biletio_dev}
+      JWT_PRIVATE_KEY_LOCATION: file:/keys/private.pem
+    volumes:
+      - ./identity-service/src/main/resources/application.yaml:/config/application.yaml:ro
+      - ./.biletio/keys:/keys:ro
+    ports:
+      - "127.0.0.1:${IDENTITY_PORT:-8081}:8081"
+    depends_on:
+      jwt-init:
+        condition: service_completed_successfully
+      identity-db:
+        condition: service_healthy
+      loki:
+        condition: service_started
+
+  event-service:
+    <<: *backend
+    build:
+      <<: *backend-build
+      target: event-service
+    environment:
+      <<: *backend-environment
+      SERVER_PORT: 8082
+      DATABASE_URL: jdbc:postgresql://event-db:5432/biletio_event
+      DATABASE_USER: event_service
+      DATABASE_PASSWORD: ${EVENT_DB_PASSWORD:-biletio_dev}
+    volumes:
+      - ./event-service/src/main/resources/application.yaml:/config/application.yaml:ro
+      - ./.biletio/keys:/keys:ro
+    ports:
+      - "127.0.0.1:${EVENT_PORT:-8082}:8082"
+    depends_on:
+      jwt-init:
+        condition: service_completed_successfully
+      event-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      loki:
+        condition: service_started
+
+  payment-service:
+    <<: *backend
+    build:
+      <<: *backend-build
+      target: payment-service
+    environment:
+      <<: *backend-environment
+      SERVER_PORT: 8084
+      DATABASE_URL: jdbc:postgresql://payment-db:5432/biletio_payment
+      DATABASE_USER: payment_service
+      DATABASE_PASSWORD: ${PAYMENT_DB_PASSWORD:-biletio_dev}
+    volumes:
+      - ./payment-service/src/main/resources/application.yaml:/config/application.yaml:ro
+      - ./.biletio/keys:/keys:ro
+    ports:
+      - "127.0.0.1:${PAYMENT_PORT:-8084}:8084"
+    depends_on:
+      jwt-init:
+        condition: service_completed_successfully
+      payment-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      loki:
+        condition: service_started
+
+  ticket-service:
+    <<: *backend
+    build:
+      <<: *backend-build
+      target: ticket-service
+    environment:
+      <<: *backend-environment
+      SERVER_PORT: 8083
+      DATABASE_URL: jdbc:postgresql://ticket-db:5432/biletio_ticket
+      DATABASE_USER: ticket_service
+      DATABASE_PASSWORD: ${TICKET_DB_PASSWORD:-biletio_dev}
+      IDENTITY_SERVICE_URL: http://identity-service:8081
+      EVENT_SERVICE_URL: http://event-service:8082
+      TICKET_EMAIL_LAMBDA_URL: http://ticket-mail-function:8080/2015-03-31/functions/function/invocations
+    volumes:
+      - ./ticket-service/src/main/resources/application.yaml:/config/application.yaml:ro
+      - ./.biletio/keys:/keys:ro
+    ports:
+      - "127.0.0.1:${TICKET_PORT:-8083}:8083"
+    depends_on:
+      ticket-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      event-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  api-gateway:
+    <<: *backend
+    build:
+      <<: *backend-build
+      target: api-gateway
+    environment:
+      <<: *backend-environment
+      SERVER_PORT: 8080
+      IDENTITY_SERVICE_URL: http://identity-service:8081
+      EVENT_SERVICE_URL: http://event-service:8082
+      TICKET_SERVICE_URL: http://ticket-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8084
+    volumes:
+      - ./api-gateway/src/main/resources/application.yaml:/config/application.yaml:ro
+      - ./.biletio/keys:/keys:ro
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      identity-service:
+        condition: service_healthy
+      event-service:
+        condition: service_healthy
+      ticket-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  console:
+    build:
+      context: .
+      dockerfile: console/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CONSOLE_PORT:-5173}:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
   ticket-mail-function:
     profiles: [notifications]
     build:
@@ -113,6 +282,9 @@ services:
         required: false
     environment:
       LOKI_URL: http://loki:3100/loki/api/v1/push
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application.yaml
+    volumes:
+      - ./ticket-mail-function/src/main/resources/application.yaml:/config/application.yaml:ro
     depends_on:
       - loki
     ports:

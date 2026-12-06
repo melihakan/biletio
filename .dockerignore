@@ -1,0 +1,9 @@
+ticket-mail-function/smtp.env
+.git
+.idea
+.biletio
+**/.DS_Store
+**/target
+**/node_modules
+**/dist
+**/src/main/resources/application.yaml
