@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Biletio Mail Lambda local invocation
+  version: 1.0.0
+  description: Yerel Lambda Runtime Interface Emulator çağrısı. AWS ortamında Lambda Invoke API kullanılır.
+servers:
+  - url: http://localhost:9000
+paths:
+  /2015-03-31/functions/function/invocations:
+    post:
+      operationId: invokeTicketMail
+      summary: SMTP üzerinden bilet onay e-postası gönderir.
+      description: Lambda başarı ve fonksiyon hatalarında HTTP 200 dönebilir. Gövdede status ve ticketId kontrol edilmelidir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+      responses:
+        '200':
+          description: Fonksiyon yanıtı veya Lambda hata zarfı.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [status, ticketId]
+                    properties:
+                      status:
+                        const: SUCCESS
+                      ticketId:
+                        type: integer
+                        format: int64
+                  - type: object
+                    required: [errorMessage, errorType]
+                    properties:
+                      errorMessage:
+                        type: string
+                      errorType:
+                        type: string
+components:
+  schemas:
+    SendRequest:
+      type: object
+      required: [ticketId, recipient, eventTitle, location, startsAt, amountMinor, currency]
+      properties:
+        ticketId:
+          type: integer
+          format: int64
+          minimum: 1
+        recipient:
+          type: string
+          format: email
+          maxLength: 254
+        eventTitle:
+          type: string
+          minLength: 1
+          maxLength: 200
+        location:
+          type: string
+          minLength: 1
+          maxLength: 250
+        startsAt:
+          type: string
+          format: date-time
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        correlationId:
+          type: string
+          format: uuid
+        userId:
+          type: string

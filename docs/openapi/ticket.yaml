@@ -1,0 +1,280 @@
+openapi: 3.1.0
+info:
+  title: Biletio Ticket API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/tickets/create:
+    post:
+      operationId: createTicket
+      summary: Bir etkinlik için bilet satın alma talebi açar
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: Aynı talebi tekrar gönderirken aynı UUID kullanılır.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId]
+              properties:
+                eventId:
+                  $ref: '#/components/schemas/Id'
+      responses:
+        '202':
+          description: Talep kaydedildi ve kontenjan işlemi bekleniyor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAnswer'
+        '200':
+          description: Aynı anahtarla açılmış talebin güncel durumu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Aynı anahtar bu hesapta başka bir etkinlik için kullanıldı.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorAnswer'
+        '500':
+          $ref: '#/components/responses/Failure'
+  /api/v1/tickets/get:
+    post:
+      operationId: getTicket
+      summary: Kullanıcının kendi bilet talebinin güncel durumunu getirir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketId]
+              properties:
+                ticketId:
+                  $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Bilet talebi bulundu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Kullanıcıya ait bu kimlikte bir bilet yok.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorAnswer'
+        '500':
+          $ref: '#/components/responses/Failure'
+  /api/v1/tickets/search:
+    post:
+      operationId: searchTickets
+      summary: Kullanıcının kendi bilet taleplerini yeniden eskiye sıralar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pagingContext:
+                  type: object
+                  required: [page, size]
+                  properties:
+                    page:
+                      type: integer
+                      minimum: 0
+                      maximum: 10000
+                      default: 0
+                    size:
+                      type: integer
+                      minimum: 1
+                      maximum: 100
+                      default: 20
+      responses:
+        '200':
+          description: Bilet talepleri listelendi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Failure'
+  /api/v1/tickets/admin/search:
+    post:
+      operationId: adminSearchTickets
+      summary: ADMIN için tüm kullanıcıların bilet taleplerini listeler
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filter:
+                  type: object
+                  properties:
+                    eventId:
+                      $ref: '#/components/schemas/Id'
+                    buyerId:
+                      type: string
+                      maxLength: 255
+                    state:
+                      enum: [PENDING_RESERVATION, PENDING_PAYMENT, RELEASING_CAPACITY, CONFIRMED, FAILED]
+                pagingContext:
+                  $ref: './users.yaml#/components/schemas/PagingContext'
+      responses:
+        '200':
+          description: Bilet talepleri listelendi.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, tickets, page, size, totalElements]
+                properties:
+                  status:
+                    const: SUCCESS
+                  tickets:
+                    type: array
+                    items:
+                      type: object
+                      required: [buyerId, ticket]
+                      properties:
+                        buyerId:
+                          type: string
+                        ticket:
+                          $ref: '#/components/schemas/Ticket'
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/Failure'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Geçersiz istek.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorAnswer'
+    Unauthorized:
+      description: Eksik veya geçersiz erişim belirteci.
+    Forbidden:
+      description: Rota için gereken rol yok.
+    Failure:
+      description: İşlem tamamlanamadı.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorAnswer'
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+    Ticket:
+      type: object
+      required: [id, eventId, state, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        eventId:
+          $ref: '#/components/schemas/Id'
+        state:
+          enum: [PENDING_RESERVATION, PENDING_PAYMENT, RELEASING_CAPACITY, CONFIRMED, FAILED]
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Sunucuda tutulan rezervasyon bitiş zamanı.
+        failureReason:
+          enum: [CAPACITY_REJECTED, PAYMENT_FAILED, RESERVATION_EXPIRED]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    TicketAnswer:
+      type: object
+      required: [status, ticket]
+      properties:
+        status:
+          enum: [ACCEPTED, SUCCESS]
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+    SearchAnswer:
+      type: object
+      required: [status, tickets, page, size, totalElements]
+      properties:
+        status:
+          const: SUCCESS
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+    ErrorAnswer:
+      type: object
+      required: [status]
+      properties:
+        status:
+          enum: [INVALID_REQUEST, NOT_FOUND, CONFLICT, FAILURE]

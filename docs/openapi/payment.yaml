@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Biletio Payment Checkout API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/payments/checkout:
+    post:
+      operationId: getPaymentCheckout
+      summary: Bilet sahibinin beş dakikalık rezervasyonu için iyzico Sandbox ödeme sayfasını hazırlar.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticketId]
+              properties:
+                ticketId:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: Aynı rezervasyonda tekrar çağrılar aynı ödeme oturumunu döndürür.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checkoutUrl, expiresAt]
+                properties:
+                  status:
+                    const: SUCCESS
+                  checkoutUrl:
+                    type: string
+                    format: uri
+                  expiresAt:
+                    type: string
+                    format: date-time
+        '400':
+          description: Geçersiz bilet kimliği.
+        '401':
+          description: JWT gerekli.
+        '403':
+          description: STUDENT veya ADMIN rolü gerekli.
+        '404':
+          description: Kullanıcıya ait ödeme kaydı bulunamadı veya henüz Kafka komutu işlenmedi.
+        '409':
+          description: Rezervasyon süresi doldu veya ödeme tamamlandı.
+        '503':
+          description: Sandbox anahtarları eksik veya ödeme sağlayıcısına erişilemiyor. Aynı rezervasyonla tekrar denenebilir.
+  /api/v1/payments/callback:
+    post:
+      operationId: paymentCallback
+      summary: iyzico dönüş tokenını sunucu tarafından sorgular ve imzalı sonucu işler.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  maxLength: 512
+      responses:
+        '200':
+          description: Ödeme sonucu alındı. Kullanıcı açık bilet sekmesinden durumunu izler.
+        '400':
+          description: Token eksik veya geçersiz.
+        '503':
+          description: Sağlayıcı yanıtı alınamadı. Kalıcı görev aynı oturumu yeniden sorgular.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

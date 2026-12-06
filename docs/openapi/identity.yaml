@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: Biletio Identity API
+  version: 1.2.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: E-posta ve parola ile giriş yapar
+      description: Başarılı girişte 15 dakika geçerli, RS256 imzalı bir erişim belirteci döner.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Giriş başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginSuccess'
+        '400':
+          description: Geçersiz JSON veya giriş alanı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFailure'
+              example:
+                status: INVALID_REQUEST
+        '401':
+          description: E-posta veya parola hatalı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFailure'
+              example:
+                status: INVALID_CREDENTIALS
+        '500':
+          description: Giriş işlemi tamamlanamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFailure'
+              example:
+                status: FAILURE
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      summary: STUDENT rolüyle yeni kullanıcı kaydı oluşturur
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Hesap oluşturuldu. Login uç noktasıyla giriş yapılabilir.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterAnswer'
+        '400':
+          description: Geçersiz e-posta veya parola.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterAnswer'
+        '409':
+          description: E-posta zaten kayıtlı.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterAnswer'
+        '500':
+          description: Kayıt tamamlanamadı.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterAnswer'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Erişim belirtecini iptal eder
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Belirteç iptal edildi
+        '401':
+          description: Belirteç eksik, geçersiz, süresi dolmuş veya önceden iptal edilmiş
+        '500':
+          description: Oturum kapatma işlemi tamamlanamadı
+  /internal/auth/session:
+    servers:
+      - url: http://localhost:8081
+    get:
+      operationId: getSession
+      summary: Erişim belirtecinin iptal durumunu kontrol eder
+      description: Gateway’in kimlik servisine yaptığı iç çağrıdır. Kimlik servisi gelen JWT’yi doğrular ve iptal kaydını kontrol eder.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Belirteç etkin
+        '401':
+          description: Belirteç eksik, geçersiz, süresi dolmuş veya iptal edilmiş
+        '500':
+          description: Belirteç durumu doğrulanamadı
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 6
+          maxLength: 72
+          writeOnly: true
+          description: UTF-8 olarak en fazla 72 bayt, NUL karakteri içeremez.
+    RegisterAnswer:
+      type: object
+      required: [status]
+      properties:
+        status:
+          enum: [SUCCESS, INVALID_REQUEST, CONFLICT, FAILURE]
+        userId:
+          type: integer
+          format: int64
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 72
+          description: UTF-8 olarak en fazla 72 bayt olabilir.
+          writeOnly: true
+    LoginSuccess:
+      type: object
+      required: [status, accessToken, tokenType, expiresIn]
+      properties:
+        status:
+          const: SUCCESS
+        accessToken:
+          type: string
+        tokenType:
+          const: Bearer
+        expiresIn:
+          const: 900
+          description: Belirtecin saniye cinsinden geçerlilik süresi.
+    LoginFailure:
+      type: object
+      required: [status]
+      properties:
+        status:
+          enum: [INVALID_REQUEST, INVALID_CREDENTIALS, FAILURE]

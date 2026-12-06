@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Biletio internal notification APIs
+  version: 1.0.0
+security:
+  - notificationToken: []
+paths:
+  /internal/notifications/users/{userId}:
+    get:
+      servers:
+        - url: http://localhost:8081
+      operationId: getNotificationRecipient
+      summary: Bildirim tüketicisi için alıcının e-posta adresini getirir
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Alıcı bulundu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, email]
+                properties:
+                  status:
+                    const: SUCCESS
+                  email:
+                    type: string
+                    format: email
+        '401':
+          description: Servis token'ı eksik veya geçersiz, JWT ile de kimlik doğrulanmamış.
+        '403':
+          description: JWT geçerli, servis token'ı eksik veya geçersiz.
+        '404':
+          description: Kullanıcı bulunamadı.
+        '500':
+          description: Alıcı sorgulanamadı.
+  /internal/notifications/events/{eventId}:
+    get:
+      servers:
+        - url: http://localhost:8082
+      operationId: getNotificationEvent
+      summary: E-posta için etkinlik bilgilerini getirir
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Etkinlik bulundu.
+          content:
+            application/json:
+              schema:
+                $ref: './event.yaml#/components/schemas/EventAnswer'
+        '401':
+          description: Servis token'ı eksik veya geçersiz, JWT ile de kimlik doğrulanmamış.
+        '403':
+          description: JWT geçerli, servis token'ı eksik veya geçersiz.
+        '404':
+          description: Etkinlik bulunamadı.
+        '500':
+          description: Etkinlik sorgulanamadı.
+components:
+  securitySchemes:
+    notificationToken:
+      type: apiKey
+      in: header
+      name: X-Notification-Token
