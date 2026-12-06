@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Biletio ticket confirmation email function
+Parameters:
+  SmtpHost:
+    Type: String
+  SmtpPort:
+    Type: Number
+    Default: 465
+  SmtpUsername:
+    Type: String
+    Default: ''
+  SmtpPassword:
+    Type: String
+    NoEcho: true
+    Default: ''
+  SmtpFrom:
+    Type: String
+  SmtpAuth:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+  SmtpStartTls:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+  SmtpSsl:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+Resources:
+  TicketMailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: biletio-ticket-mail
+      PackageType: Image
+      Timeout: 90
+      MemorySize: 512
+      Environment:
+        Variables:
+          SMTP_HOST: !Ref SmtpHost
+          SMTP_PORT: !Ref SmtpPort
+          SMTP_USERNAME: !Ref SmtpUsername
+          SMTP_PASSWORD: !Ref SmtpPassword
+          SMTP_FROM: !Ref SmtpFrom
+          SMTP_AUTH: !Ref SmtpAuth
+          SMTP_STARTTLS: !Ref SmtpStartTls
+          SMTP_SSL: !Ref SmtpSsl
+    Metadata:
+      Dockerfile: ticket-mail-function/Dockerfile
+      DockerContext: ..
+      DockerTag: ticket-mail
+Outputs:
+  FunctionArn:
+    Value: !GetAtt TicketMailFunction.Arn

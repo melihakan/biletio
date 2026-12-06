@@ -44,7 +44,7 @@ spring:
 
 biletio:
   notification:
-    service-token: ${NOTIFICATION_SERVICE_TOKEN:}
+    service-token: "YsT6DWELoUFGGiKdyUuaaTvv-aXeLRO2jbBKLjp3Wi0"
   security:
     jwt:
       issuer: biletio-identity

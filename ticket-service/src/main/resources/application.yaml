@@ -44,14 +44,16 @@ spring:
 
 biletio:
   notification:
-    enabled: ${TICKET_EMAIL_ENABLED:false}
-    service-token: ${NOTIFICATION_SERVICE_TOKEN:}
+    enabled: true
+    service-token: "YsT6DWELoUFGGiKdyUuaaTvv-aXeLRO2jbBKLjp3Wi0"
     identity-url: ${IDENTITY_SERVICE_URL:http://127.0.0.1:8081}
     event-url: ${EVENT_SERVICE_URL:http://127.0.0.1:8082}
-    lambda-mode: ${TICKET_EMAIL_LAMBDA_MODE:LOCAL}
+    lambda-mode: AWS
     lambda-url: ${TICKET_EMAIL_LAMBDA_URL:http://127.0.0.1:9000/2015-03-31/functions/function/invocations}
     function-name: ${TICKET_EMAIL_FUNCTION_NAME:biletio-ticket-mail}
-    aws-region: ${AWS_REGION:eu-central-1}
+    aws-region: eu-north-1
+    aws-access-key-id: "AKIAULS7BYN6VALOLPAG"
+    aws-secret-access-key: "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"
   security:
     jwt:
       issuer: biletio-identity

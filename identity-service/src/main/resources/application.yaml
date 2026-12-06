@@ -26,7 +26,7 @@ spring:
 
 biletio:
   notification:
-    service-token: ${NOTIFICATION_SERVICE_TOKEN:}
+    service-token: "YsT6DWELoUFGGiKdyUuaaTvv-aXeLRO2jbBKLjp3Wi0"
   security:
     jwt:
       public-key: ${JWT_PUBLIC_KEY_LOCATION:file:${user.dir}/.biletio/keys/public.pem}

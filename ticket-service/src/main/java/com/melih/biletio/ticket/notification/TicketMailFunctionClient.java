@@ -12,6 +12,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.regions.Region;
@@ -41,11 +43,17 @@ class TicketMailFunctionClient implements AutoCloseable {
             @Value("${biletio.notification.lambda-url}") URI localUrl,
             @Value("${biletio.notification.function-name}") String functionName,
             @Value("${biletio.notification.aws-region}") String awsRegion,
+            @Value("${biletio.notification.aws-access-key-id}") String awsAccessKeyId,
+            @Value("${biletio.notification.aws-secret-access-key}") String awsSecretAccessKey,
             ObjectMapper objectMapper,
             CorrelationHttpInterceptor correlationHttpInterceptor) {
         this.localUrl = localUrl;
         this.functionName = functionName;
         this.objectMapper = objectMapper;
+        if (mode == Mode.AWS && (awsAccessKeyId.isBlank() || awsSecretAccessKey.isBlank())) {
+            throw new IllegalArgumentException(
+                    "AWS mode requires biletio.notification.aws-access-key-id and aws-secret-access-key.");
+        }
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
         requestFactory.setReadTimeout(Duration.ofSeconds(90));
@@ -55,6 +63,8 @@ class TicketMailFunctionClient implements AutoCloseable {
                 .build();
         this.awsClient = mode == Mode.AWS ? LambdaClient.builder()
                 .region(Region.of(awsRegion))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(awsAccessKeyId, awsSecretAccessKey)))
                 .overrideConfiguration(ClientOverrideConfiguration.builder()
                         .apiCallTimeout(Duration.ofSeconds(90))
                         .apiCallAttemptTimeout(Duration.ofSeconds(85))

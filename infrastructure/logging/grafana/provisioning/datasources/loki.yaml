@@ -9,4 +9,4 @@ datasources:
     isDefault: true
     editable: false
     jsonData:
-      maxLines: 1000
+      maxLines: 5000

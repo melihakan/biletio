@@ -1,18 +1,18 @@
 {
   "uid": "biletio-logs",
   "title": "Biletio Merkezi Loglar",
-  "description": "Boş kimlik filtreleri bütün kayıtları gösterir; dolu filtreler içerir eşleşmesi yapar.",
+  "description": "Varsayılan aralık son 7 gündür. Boş kimlik filtreleri bütün servisleri gösterir; dolu filtreler içerir eşleşmesi yapar. En fazla 5000 kayıt getirilir; daha eski kayıtlar için zaman aralığını daraltın.",
   "tags": [
     "biletio",
     "logs"
   ],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "timezone": "browser",
   "refresh": "5s",
   "time": {
-    "from": "now-15m",
+    "from": "now-7d",
     "to": "now"
   },
   "templating": {
@@ -36,7 +36,7 @@
         "sort": 1,
         "multi": true,
         "includeAll": true,
-        "allValue": ".*",
+        "allValue": ".+",
         "current": {
           "text": "All",
           "value": "$__all"
@@ -160,6 +160,7 @@
           },
           "expr": "{service_name=~\"${service:regex}\"} | correlationId =~ \".*${correlationId:regex}.*\" | userId =~ \".*${userId:regex}.*\" | ticketId =~ \".*${ticketId:regex}.*\" | level =~ \"${level:regex}\"",
           "queryType": "range",
+          "maxLines": 5000,
           "editorMode": "code"
         }
       ],

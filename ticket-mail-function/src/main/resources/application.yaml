@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: ticket-mail-function
+  main:
+    web-application-type: none
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:465}
+    username: ${SMTP_USERNAME:melo353595@gmail.com}
+    password: ${SMTP_PASSWORD:vahj yebl npiz mkmz}
+    protocol: smtp
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH:true}
+      "[mail.smtp.ssl.enable]": ${SMTP_SSL:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+
+biletio:
+  mail:
+    from: ${SMTP_FROM}
+
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId:-unknown} userId=%X{userId:-unknown} ticketId=%X{ticketId:-unknown}]"
