@@ -26,3 +26,8 @@ ALTER TABLE cta_user_account RENAME TO user_account;
 --changeset biletio:identity-004
 CREATE UNIQUE INDEX uq_user_account_email_normalized ON user_account (lower(email));
 --rollback DROP INDEX uq_user_account_email_normalized;
+
+--changeset biletio:identity-005
+INSERT INTO user_account (email, password_hash, role)
+VALUES ('admin@subu.com', '$2a$12$POSXTCYzKPVAYp5cZFeqKeUIxW/Qcy.8LWpzeCnH/nmpZ/bttuC/y', 'ADMIN')
+ON CONFLICT DO NOTHING;
